@@ -78,3 +78,11 @@
 - [x] Ẩn hoàn toàn WPM khỏi progress label và tooltip.
 - [x] Kiểm tra mọi dạng chương, responsive và production build.
 - [ ] Lưu checkpoint mới và bàn giao kết quả.
+
+## Trạng thái adaptive pace trên progress bar
+
+- [x] Xác định điều kiện chưa đủ dữ liệu tốc độ đọc cá nhân.
+- [x] Hiển thị “Đang tính toán thời gian đọc” thay cho số phút trong giai đoạn đầu.
+- [x] Chuyển tự động sang số phút khi pace đã có đủ mẫu hợp lệ.
+- [x] Kiểm tra trạng thái phiên mới, phiên đã học, responsive và production build.
+- [ ] Lưu checkpoint mới và bàn giao kết quả.
