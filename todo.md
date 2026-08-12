@@ -62,3 +62,11 @@
 - [x] Preload route chương kế, giữ tương thích với lazy route và scroll restoration.
 - [x] Kiểm tra responsive, hiệu năng, TypeScript và production build.
 - [ ] Lưu checkpoint mới và bàn giao kết quả.
+
+## Điều chỉnh reader: tốc độ đọc tự động
+
+- [x] Gỡ Tốc độ đọc và Focus Reading khỏi floating settings.
+- [x] Đo tốc độ đọc thực tế từ thời gian active và số từ đã đi qua.
+- [x] Lưu tốc độ học được, làm mượt dữ liệu và dùng làm cơ sở ước tính còn lại.
+- [x] Cập nhật progress bar, kiểm tra responsive và build production.
+- [ ] Lưu checkpoint mới và bàn giao kết quả.
