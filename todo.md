@@ -70,3 +70,11 @@
 - [x] Lưu tốc độ học được, làm mượt dữ liệu và dùng làm cơ sở ước tính còn lại.
 - [x] Cập nhật progress bar, kiểm tra responsive và build production.
 - [ ] Lưu checkpoint mới và bàn giao kết quả.
+
+## Auto-hide header mặc định và progress tối giản
+
+- [x] Bật auto-hide header mặc định cho mọi route reader.
+- [x] Khôi phục header khi cuộn lên hoặc chạm gần đầu trang.
+- [x] Ẩn hoàn toàn WPM khỏi progress label và tooltip.
+- [x] Kiểm tra mọi dạng chương, responsive và production build.
+- [ ] Lưu checkpoint mới và bàn giao kết quả.
