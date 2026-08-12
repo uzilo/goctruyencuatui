@@ -8,6 +8,14 @@
 - [x] Chạy TypeScript check, production build và kiểm tra trực quan reader.
 - [x] Lưu checkpoint mới và bàn giao cải tiến.
 
+## Cải tiến reader: tìm kiếm và mục lục sidebar
+
+- [x] Thiết kế tìm kiếm theo đoạn nội dung song ngữ, không làm mất HTML inline.
+- [x] Thêm panel tìm kiếm, đếm kết quả và điều hướng đến đoạn khớp.
+- [x] Thêm sidebar mục lục với chương hiện tại và chuyển chương nhanh.
+- [x] Kiểm tra responsive, tương thích scroll restoration và build production.
+- [ ] Lưu checkpoint mới và bàn giao kết quả.
+
 ## Cải tiến chi tiết truyện: Tiếp tục đọc
 
 - [x] Đọc tiến độ/lịch sử và vị trí cuộn theo `bookId`.
