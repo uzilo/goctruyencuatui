@@ -7,3 +7,11 @@
 - [x] Kiểm tra chương tiếng Việt, song ngữ, slug đặc biệt và route biên.
 - [x] Chạy TypeScript check, production build và kiểm tra trực quan reader.
 - [x] Lưu checkpoint mới và bàn giao kết quả.
+
+## Cải tiến reader: bookmark và tùy chỉnh hiển thị
+
+- [x] Thiết kế model bookmark theo `bookId` và `chapterNumber`.
+- [x] Thêm nút bookmark và danh sách chương đã đánh dấu trong reader.
+- [x] Thêm điều khiển cỡ chữ và màu nền, lưu lựa chọn vào localStorage.
+- [x] Kiểm tra khôi phục trạng thái, responsive và build production.
+- [ ] Lưu checkpoint mới và bàn giao kết quả.

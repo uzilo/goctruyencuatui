@@ -6,6 +6,7 @@ import { Link, useLocation } from "wouter";
 import {
   BookOpen,
   Bookmark,
+  BookmarkCheck,
   Check,
   Command,
   History,
@@ -18,6 +19,16 @@ import {
 import { books, type ReaderHistoryItem } from "@/data/books";
 
 const HISTORY_KEY = "goctruyen-history";
+const BOOKMARKS_KEY = "goctruyen-bookmarks";
+
+export type ReaderBookmark = {
+  id: string;
+  bookId: string;
+  chapterNumber: number;
+  chapterTitle: string;
+  bookTitle: string;
+  savedAt: number;
+};
 
 function readHistory(): ReaderHistoryItem[] {
   try {
@@ -31,6 +42,28 @@ function readHistory(): ReaderHistoryItem[] {
 export function writeHistory(item: ReaderHistoryItem) {
   const current = readHistory().filter((entry) => entry.bookId !== item.bookId);
   localStorage.setItem(HISTORY_KEY, JSON.stringify([item, ...current].slice(0, 10)));
+}
+
+function readBookmarks(): ReaderBookmark[] {
+  try {
+    const raw = localStorage.getItem(BOOKMARKS_KEY);
+    return raw ? (JSON.parse(raw) as ReaderBookmark[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function hasBookmark(bookId: string, chapterNumber: number) {
+  return readBookmarks().some((bookmark) => bookmark.bookId === bookId && bookmark.chapterNumber === chapterNumber);
+}
+
+export function toggleBookmark(bookmark: Omit<ReaderBookmark, "id" | "savedAt">) {
+  const current = readBookmarks();
+  const id = `${bookmark.bookId}-${bookmark.chapterNumber}`;
+  const exists = current.some((entry) => entry.id === id);
+  const next = exists ? current.filter((entry) => entry.id !== id) : [{ ...bookmark, id, savedAt: Date.now() }, ...current];
+  localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next.slice(0, 50)));
+  return !exists;
 }
 
 function formatReadTime(timestamp: number) {
@@ -160,10 +193,39 @@ function HistoryDrawer({ onClose }: { onClose: () => void }) {
   );
 }
 
+function BookmarksDrawer({ onClose }: { onClose: () => void }) {
+  const [bookmarks, setBookmarks] = useState<ReaderBookmark[]>(readBookmarks);
+
+  const removeBookmark = (id: string) => {
+    const next = bookmarks.filter((bookmark) => bookmark.id !== id);
+    setBookmarks(next);
+    localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next));
+  };
+
+  return (
+    <div className="fixed inset-0 z-40 bg-ink/25" onMouseDown={onClose}>
+      <aside className="history-drawer" onMouseDown={(event) => event.stopPropagation()}>
+        <div className="flex items-start justify-between border-b border-ink/10 pb-5">
+          <div><p className="eyebrow">Những trang muốn quay lại</p><h2 className="mt-2 font-display text-3xl text-ink">Bookmark</h2></div>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Đóng bookmark"><X className="size-5" /></button>
+        </div>
+        {bookmarks.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center text-center"><BookmarkCheck className="mb-4 size-9 text-coral/60" /><p className="font-display text-xl text-ink">Chưa có dấu gấp nào.</p><p className="mt-2 max-w-xs font-body text-sm leading-6 text-ink/55">Trong lúc đọc, bấm biểu tượng bookmark để giữ lại đúng chương bạn muốn quay lại.</p></div>
+        ) : (
+          <div className="mt-6 space-y-1 overflow-y-auto">
+            {bookmarks.map((bookmark) => <div key={bookmark.id} className="history-item items-center"><Link href={`/read/${bookmark.bookId}/${bookmark.chapterNumber}`} onClick={onClose} className="min-w-0 flex-1"><p className="truncate font-display text-lg text-ink">{bookmark.bookTitle}</p><p className="mt-1 truncate font-body text-xs text-ink/55">Chương {bookmark.chapterNumber} · {bookmark.chapterTitle}</p></Link><button type="button" className="icon-button" onClick={() => removeBookmark(bookmark.id)} aria-label={`Xóa bookmark chương ${bookmark.chapterNumber}`}><X className="size-4" /></button></div>)}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
+
 export default function SiteShell({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const [searchOpen, setSearchOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(() => localStorage.getItem("goctruyen-theme") === "dark");
 
@@ -211,6 +273,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
               <Search className="size-4" /><span className="hidden sm:inline">Tìm truyện</span><kbd className="hidden md:inline">⌘ K</kbd>
             </button>
             <button type="button" onClick={() => setHistoryOpen(true)} className="icon-button" aria-label="Lịch sử đọc"><History className="size-5" /></button>
+            <button type="button" onClick={() => setBookmarksOpen(true)} className="icon-button" aria-label="Bookmark"><BookmarkCheck className="size-5" /></button>
             <button type="button" onClick={() => setDark((value) => !value)} className="icon-button" aria-label={dark ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}>{dark ? <Sun className="size-5" /> : <Moon className="size-5" />}</button>
           </div>
         </div>
@@ -244,6 +307,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       </footer>
       {searchOpen && <SearchOverlay onClose={() => setSearchOpen(false)} />}
       {historyOpen && <HistoryDrawer onClose={() => setHistoryOpen(false)} />}
+      {bookmarksOpen && <BookmarksDrawer onClose={() => setBookmarksOpen(false)} />}
     </div>
   );
 }
