@@ -53,3 +53,12 @@
 - [x] Tách nút tìm kiếm khỏi vùng brand khi mobile để không chồng lấn.
 - [x] Kiểm tra header ở 375px, 390px và desktop.
 - [x] Chạy TypeScript check, production build và lưu checkpoint.
+
+## Nâng cấp reader: typography, focus mode, WPM và preload
+
+- [x] Thêm điều khiển dãn cách hàng và độ dãn chữ vào floating settings.
+- [x] Thêm Focus Reading với header tự ẩn/hiện theo hướng cuộn.
+- [x] Thêm WPM cá nhân, ước tính thời gian đọc và thông tin trên progress bar.
+- [x] Preload route chương kế, giữ tương thích với lazy route và scroll restoration.
+- [x] Kiểm tra responsive, hiệu năng, TypeScript và production build.
+- [ ] Lưu checkpoint mới và bàn giao kết quả.
