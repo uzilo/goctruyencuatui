@@ -39,3 +39,10 @@
 - [x] Thêm điều khiển cỡ chữ và màu nền, lưu lựa chọn vào localStorage.
 - [x] Kiểm tra khôi phục trạng thái, responsive và build production.
 - [ ] Lưu checkpoint mới và bàn giao kết quả.
+
+## Cải tiến reader: floating settings
+
+- [x] Chuyển nút settings thành floating symbol cố định góc dưới bên phải.
+- [x] Mở bảng font size/theme từ floating control và đóng gọn khi chọn xong.
+- [x] Kiểm tra không che nội dung, panel tìm kiếm/mục lục và responsive mobile.
+- [x] Chạy TypeScript check, production build và lưu checkpoint.
