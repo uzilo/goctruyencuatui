@@ -92,3 +92,11 @@
 - [x] Thêm animation chuyển nội dung progress label khi pace đủ dữ liệu.
 - [x] Giữ tương thích prefers-reduced-motion và layout mobile.
 - [x] Chạy TypeScript check, production build và lưu checkpoint.
+
+## Sửa adaptive pace khi tua nhanh
+
+- [x] Phân biệt scroll nhanh/tua trang với thời gian đọc active.
+- [x] Không cập nhật pace từ mẫu có vận tốc bất thường hoặc thời gian active quá ngắn.
+- [x] Giữ trạng thái đang tính toán cho đến khi pace đủ tin cậy.
+- [x] Kiểm tra kéo nhanh, đọc bình thường, responsive và production build.
+- [ ] Lưu checkpoint mới và bàn giao bản sửa.

@@ -61,7 +61,9 @@ export default function Reader() {
   const [lineHeight, setLineHeight] = useState(1.9);
   const [letterSpacing, setLetterSpacing] = useState(0);
   const [learnedPace, setLearnedPace] = useState<LearnedPace>(readLearnedPace);
+  const [chapterPaceReady, setChapterPaceReady] = useState(false);
   const paceSession = useRef({ lastSampleAt: Date.now(), lastSampleProgress: 0 });
+  const progressRef = useRef(0);
   const [searchOpen, setSearchOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -97,7 +99,9 @@ export default function Reader() {
     let saveFrame = 0;
     const updateProgress = () => {
       const total = document.documentElement.scrollHeight - window.innerHeight;
-      setProgress(total > 0 ? Math.min(100, Math.round((window.scrollY / total) * 100)) : 0);
+      const nextProgress = total > 0 ? Math.min(100, Math.round((window.scrollY / total) * 100)) : 0;
+      progressRef.current = nextProgress;
+      setProgress(nextProgress);
     };
     const savePosition = () => {
       const positions = readScrollPositions();
@@ -113,8 +117,10 @@ export default function Reader() {
     const savedTop = readScrollPositions()[scrollKey]?.top ?? 0;
     const restoreFrame = window.requestAnimationFrame(() => {
       const maxTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-      window.scrollTo({ top: Math.min(savedTop, maxTop), behavior: "auto" });
+      const restoredTop = Math.min(savedTop, maxTop);
+      window.scrollTo({ top: restoredTop, behavior: "auto" });
       updateProgress();
+      paceSession.current = { lastSampleAt: Date.now(), lastSampleProgress: progressRef.current };
     });
     const persistOnExit = () => savePosition();
     window.addEventListener("pagehide", persistOnExit);
@@ -173,7 +179,7 @@ export default function Reader() {
     const enWords = showOriginal ? stripHtml(segment.en).split(/\s+/).filter(Boolean).length : 0;
     return total + viWords + enWords;
   }, 0), [segments, showOriginal]);
-  const hasEnoughPaceData = learnedPace.samples >= 3;
+  const hasEnoughPaceData = learnedPace.samples >= 3 && chapterPaceReady;
   const remainingMinutes = Math.max(0, Math.ceil((chapterWordCount * (100 - progress)) / 100 / learnedPace.wpm));
   const timeEstimateLabel = hasEnoughPaceData ? `~${remainingMinutes} phút còn lại` : "Đang tính toán thời gian đọc";
   const nextChapter = chapters.find((item) => item.sequence === chapterNumber + 1);
@@ -183,18 +189,33 @@ export default function Reader() {
     "--reader-letter-spacing": `${letterSpacing}em`,
   } as CSSProperties;
   useEffect(() => {
-    paceSession.current = { lastSampleAt: Date.now(), lastSampleProgress: progress };
+    progressRef.current = 0;
+    setProgress(0);
+    setChapterPaceReady(false);
+    paceSession.current = { lastSampleAt: Date.now(), lastSampleProgress: 0 };
   }, [book?.id, chapter?.id]);
+
+  useEffect(() => {
+    const handleVisibility = () => {
+      if (!document.hidden) paceSession.current = { lastSampleAt: Date.now(), lastSampleProgress: progressRef.current };
+    };
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => document.removeEventListener("visibilitychange", handleVisibility);
+  }, []);
 
   useEffect(() => {
     if (!book || !chapter || !chapterWordCount || progress <= paceSession.current.lastSampleProgress) return;
     const now = Date.now();
     const elapsedMinutes = (now - paceSession.current.lastSampleAt) / 60000;
     const progressDelta = progress - paceSession.current.lastSampleProgress;
-    if (elapsedMinutes < 0.1 || progressDelta < 1) return;
+    if (elapsedMinutes < 0.15 || progressDelta < 2) {
+      if (progressDelta > 8 && elapsedMinutes < 0.25) paceSession.current = { lastSampleAt: now, lastSampleProgress: progress };
+      return;
+    }
     const wordsRead = chapterWordCount * progressDelta / 100;
     const sampleWpm = wordsRead / elapsedMinutes;
-    if (sampleWpm >= 80 && sampleWpm <= 800) {
+    if (sampleWpm >= 80 && sampleWpm <= 600) {
+      setChapterPaceReady(true);
       const nextSamples = learnedPace.samples + 1;
       const learningRate = nextSamples < 4 ? 0.25 : 0.12;
       const nextWpm = Math.round(learnedPace.wpm * (1 - learningRate) + sampleWpm * learningRate);
