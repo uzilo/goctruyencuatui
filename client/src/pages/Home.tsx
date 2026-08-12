@@ -10,11 +10,11 @@ export default function Home() {
   const upcoming = books.filter((book) => book.status === "upcoming");
 
   return (
-    <div>
+    <div className="archive-home">
       <section className="mx-auto max-w-[1440px] px-5 pb-16 pt-10 sm:px-8 lg:px-12 lg:pb-24 lg:pt-20">
         <div className="hero-grid">
           <div className="hero-copy">
-            <p className="eyebrow"><span className="eyebrow-dot" /> Tuyển tập tháng 08 · số 01</p>
+            <p className="eyebrow"><span className="eyebrow-dot" /> Thư phòng song ngữ · tập 01</p>
             <h1 className="hero-title">Một chương nữa thôi.<br /><em>Rồi ngủ.</em></h1>
             <p className="hero-description">Góc Truyện Của Tui là một kệ sách song ngữ được tuyển bằng tay — cho những câu chuyện bạn muốn đọc chậm hơn một chút.</p>
             <div className="mt-8 flex flex-wrap items-center gap-3">

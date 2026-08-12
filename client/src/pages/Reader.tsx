@@ -79,7 +79,7 @@ export default function Reader() {
   const [query, setQuery] = useState("");
   const [readerTheme, setReaderTheme] = useState<ReaderTheme>(() => {
     const saved = localStorage.getItem("goctruyen-reader-theme");
-    return saved === "sepia" || saved === "night" ? saved : "paper";
+    return saved === "paper" || saved === "sepia" || saved === "night" ? saved : "night";
   });
   const [bookmarked, setBookmarked] = useState(() => book ? hasBookmark(book.id, chapterNumber) : false);
 

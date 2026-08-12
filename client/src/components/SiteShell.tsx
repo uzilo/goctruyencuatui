@@ -344,12 +344,12 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [dark, setDark] = useState(() => localStorage.getItem("goctruyen-theme") === "dark");
+  const [dark, setDark] = useState(() => localStorage.getItem("goctruyen-theme-v2") !== "light");
   const { isAuthenticated, logout } = useAuth();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
-    localStorage.setItem("goctruyen-theme", dark ? "dark" : "light");
+    localStorage.setItem("goctruyen-theme-v2", dark ? "dark" : "light");
   }, [dark]);
 
   useEffect(() => {
@@ -378,8 +378,8 @@ export default function SiteShell({ children }: { children: ReactNode }) {
           <div className="site-header-brand flex min-w-0 flex-1 items-center gap-2 sm:gap-5">
             <button type="button" onClick={() => setMobileOpen(true)} className="icon-button h-8 w-8 shrink-0 lg:hidden sm:h-[2.3rem] sm:w-[2.3rem]" aria-label="Mở menu"><Menu className="size-5" /></button>
             <Link href="/" className="brand-lockup min-w-0 flex-1 gap-2 sm:gap-[0.65rem]" aria-label="Góc Truyện Của Tui - Trang chủ">
-              <img src="/manus-storage/goctruyen-mark_55ae080d.png" alt="" className="size-8 shrink-0 object-contain sm:size-9" />
-              <span className="brand-wordmark min-w-0 truncate text-[0.9rem] sm:text-[1.1rem]">Góc Truyện <em>Của Tui</em></span>
+              <span className="brand-bookplate" aria-hidden="true"><span>G</span><i>/</i><span>T</span></span>
+              <span className="brand-wordmark min-w-0 truncate text-[0.9rem] sm:text-[1.1rem]"><small>THƯ PHÒNG SONG NGỮ</small>Góc Truyện <em>Của Tui</em></span>
             </Link>
             <nav className="hidden items-center gap-6 lg:flex" aria-label="Điều hướng chính">
               {navItems.map((item) => (
