@@ -30,7 +30,7 @@ export type ReaderBookmark = {
   savedAt: number;
 };
 
-function readHistory(): ReaderHistoryItem[] {
+export function readHistory(): ReaderHistoryItem[] {
   try {
     const raw = localStorage.getItem(HISTORY_KEY);
     return raw ? (JSON.parse(raw) as ReaderHistoryItem[]) : [];

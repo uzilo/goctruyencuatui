@@ -6,7 +6,15 @@
 - [x] Cho phép trình đọc mở đúng nội dung theo `bookId` và `chapterNumber`.
 - [x] Kiểm tra chương tiếng Việt, song ngữ, slug đặc biệt và route biên.
 - [x] Chạy TypeScript check, production build và kiểm tra trực quan reader.
-- [x] Lưu checkpoint mới và bàn giao kết quả.
+- [x] Lưu checkpoint mới và bàn giao cải tiến.
+
+## Cải tiến chi tiết truyện: Tiếp tục đọc
+
+- [x] Đọc tiến độ/lịch sử và vị trí cuộn theo `bookId`.
+- [x] Thêm nút Tiếp tục đọc tới chương đang dở hoặc chương đầu tiên.
+- [x] Hiển thị nhãn tiến độ phù hợp trên trang chi tiết.
+- [x] Kiểm tra fallback, responsive và build production.
+- [ ] Lưu checkpoint mới và bàn giao kết quả.
 
 ## Cải tiến reader: khôi phục vị trí cuộn
 
