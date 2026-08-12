@@ -46,3 +46,10 @@
 - [x] Mở bảng font size/theme từ floating control và đóng gọn khi chọn xong.
 - [x] Kiểm tra không che nội dung, panel tìm kiếm/mục lục và responsive mobile.
 - [x] Chạy TypeScript check, production build và lưu checkpoint.
+
+## Sửa responsive header mobile
+
+- [x] Kiểm tra chiều rộng wordmark và nhóm nút tiện ích trên breakpoint nhỏ.
+- [x] Tách nút tìm kiếm khỏi vùng brand khi mobile để không chồng lấn.
+- [x] Kiểm tra header ở 375px, 390px và desktop.
+- [x] Chạy TypeScript check, production build và lưu checkpoint.

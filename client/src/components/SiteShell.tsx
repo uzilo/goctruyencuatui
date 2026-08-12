@@ -255,12 +255,12 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     <div className="min-h-screen bg-paper text-ink selection:bg-coral/20 selection:text-ink">
       <div className="site-noise" aria-hidden="true" />
       <header className="site-header">
-        <div className="mx-auto flex h-[78px] max-w-[1440px] items-center justify-between px-5 sm:px-8 lg:px-12">
-          <div className="flex items-center gap-5">
-            <button type="button" onClick={() => setMobileOpen(true)} className="icon-button lg:hidden" aria-label="Mở menu"><Menu className="size-5" /></button>
-            <Link href="/" className="brand-lockup" aria-label="Góc Truyện Của Tui - Trang chủ">
-              <img src="/manus-storage/goctruyen-mark_55ae080d.png" alt="" className="size-9 object-contain" />
-              <span className="brand-wordmark">Góc Truyện <em>Của Tui</em></span>
+        <div className="site-header-main mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-2 px-4 sm:h-[78px] sm:px-8 lg:px-12">
+          <div className="site-header-brand flex min-w-0 flex-1 items-center gap-2 sm:gap-5">
+            <button type="button" onClick={() => setMobileOpen(true)} className="icon-button h-8 w-8 shrink-0 lg:hidden sm:h-[2.3rem] sm:w-[2.3rem]" aria-label="Mở menu"><Menu className="size-5" /></button>
+            <Link href="/" className="brand-lockup min-w-0 flex-1 gap-2 sm:gap-[0.65rem]" aria-label="Góc Truyện Của Tui - Trang chủ">
+              <img src="/manus-storage/goctruyen-mark_55ae080d.png" alt="" className="size-8 shrink-0 object-contain sm:size-9" />
+              <span className="brand-wordmark min-w-0 truncate text-[0.9rem] sm:text-[1.1rem]">Góc Truyện <em>Của Tui</em></span>
             </Link>
             <nav className="hidden items-center gap-6 lg:flex" aria-label="Điều hướng chính">
               {navItems.map((item) => (
@@ -268,13 +268,13 @@ export default function SiteShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
           </div>
-          <div className="flex items-center gap-1 sm:gap-2">
-            <button type="button" onClick={() => setSearchOpen(true)} className="search-trigger" aria-label="Tìm kiếm">
+          <div className="site-header-actions flex shrink-0 items-center gap-0 sm:gap-2">
+            <button type="button" onClick={() => setSearchOpen(true)} className="search-trigger h-8 w-8 shrink-0 justify-center px-1 sm:h-auto sm:w-auto sm:justify-start sm:px-3" aria-label="Tìm kiếm">
               <Search className="size-4" /><span className="hidden sm:inline">Tìm truyện</span><kbd className="hidden md:inline">⌘ K</kbd>
             </button>
-            <button type="button" onClick={() => setHistoryOpen(true)} className="icon-button" aria-label="Lịch sử đọc"><History className="size-5" /></button>
-            <button type="button" onClick={() => setBookmarksOpen(true)} className="icon-button" aria-label="Bookmark"><BookmarkCheck className="size-5" /></button>
-            <button type="button" onClick={() => setDark((value) => !value)} className="icon-button" aria-label={dark ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}>{dark ? <Sun className="size-5" /> : <Moon className="size-5" />}</button>
+            <button type="button" onClick={() => setHistoryOpen(true)} className="icon-button h-8 w-8 sm:h-[2.3rem] sm:w-[2.3rem]" aria-label="Lịch sử đọc"><History className="size-5" /></button>
+            <button type="button" onClick={() => setBookmarksOpen(true)} className="icon-button h-8 w-8 sm:h-[2.3rem] sm:w-[2.3rem]" aria-label="Bookmark"><BookmarkCheck className="size-5" /></button>
+            <button type="button" onClick={() => setDark((value) => !value)} className="icon-button mobile-hide-theme" aria-label={dark ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}>{dark ? <Sun className="size-5" /> : <Moon className="size-5" />}</button>
           </div>
         </div>
         <div className="mx-auto hidden max-w-[1440px] items-center gap-3 px-5 pb-3 font-body text-[10px] font-bold uppercase tracking-[0.18em] text-ink/35 lg:flex sm:px-8 lg:px-12">
