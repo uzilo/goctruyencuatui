@@ -8,6 +8,14 @@
 - [x] Chạy TypeScript check, production build và kiểm tra trực quan reader.
 - [x] Lưu checkpoint mới và bàn giao kết quả.
 
+## Cải tiến reader: khôi phục vị trí cuộn
+
+- [x] Thiết kế khóa scroll riêng theo `bookId` và `chapterNumber`.
+- [x] Lưu vị trí cuộn theo sự kiện scroll và khôi phục sau khi nội dung render.
+- [x] Đồng bộ progress/lịch sử đọc với vị trí đã lưu mà không tạo vòng lặp scroll.
+- [x] Kiểm tra điều hướng chương, localStorage, mobile và build production.
+- [ ] Lưu checkpoint mới và bàn giao kết quả.
+
 ## Cải tiến reader: bookmark và tùy chỉnh hiển thị
 
 - [x] Thiết kế model bookmark theo `bookId` và `chapterNumber`.

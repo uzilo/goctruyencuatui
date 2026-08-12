@@ -7,6 +7,16 @@ import { getChapter, getChapters } from "@/data/chapterData";
 import { hasBookmark, toggleBookmark, writeHistory } from "@/components/SiteShell";
 
 type ReaderTheme = "paper" | "sepia" | "night";
+const SCROLL_KEY = "goctruyen-scroll-positions";
+
+function readScrollPositions(): Record<string, { top: number; updatedAt: number }> {
+  try {
+    const raw = localStorage.getItem(SCROLL_KEY);
+    return raw ? (JSON.parse(raw) as Record<string, { top: number; updatedAt: number }>) : {};
+  } catch {
+    return {};
+  }
+}
 
 export default function Reader() {
   const [, params] = useRoute("/read/:bookId/:chapterNumber");
@@ -14,6 +24,7 @@ export default function Reader() {
   const chapterNumber = Number(params?.chapterNumber ?? 1);
   const chapter = book ? getChapter(book.id, chapterNumber) : undefined;
   const chapters = book ? getChapters(book.id) : [];
+  const scrollKey = book ? `${book.id}-${chapterNumber}` : "";
   const [fontScale, setFontScale] = useState(1);
   const [progress, setProgress] = useState(0);
   const [showOriginal, setShowOriginal] = useState(true);
@@ -40,14 +51,39 @@ export default function Reader() {
   }, [fontScale, readerTheme]);
 
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
-    const update = () => {
+    if (!book || !chapter || !scrollKey) return;
+    let saveFrame = 0;
+    const updateProgress = () => {
       const total = document.documentElement.scrollHeight - window.innerHeight;
       setProgress(total > 0 ? Math.min(100, Math.round((window.scrollY / total) * 100)) : 0);
     };
+    const savePosition = () => {
+      const positions = readScrollPositions();
+      positions[scrollKey] = { top: Math.round(window.scrollY), updatedAt: Date.now() };
+      const trimmed = Object.fromEntries(Object.entries(positions).sort(([, a], [, b]) => b.updatedAt - a.updatedAt).slice(0, 100));
+      localStorage.setItem(SCROLL_KEY, JSON.stringify(trimmed));
+    };
+    const update = () => {
+      updateProgress();
+      if (!saveFrame) saveFrame = window.requestAnimationFrame(() => { savePosition(); saveFrame = 0; });
+    };
     window.addEventListener("scroll", update, { passive: true });
-    return () => window.removeEventListener("scroll", update);
-  }, [book?.id, chapterNumber]);
+    const savedTop = readScrollPositions()[scrollKey]?.top ?? 0;
+    const restoreFrame = window.requestAnimationFrame(() => {
+      const maxTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo({ top: Math.min(savedTop, maxTop), behavior: "auto" });
+      updateProgress();
+    });
+    const persistOnExit = () => savePosition();
+    window.addEventListener("pagehide", persistOnExit);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("pagehide", persistOnExit);
+      window.cancelAnimationFrame(restoreFrame);
+      if (saveFrame) window.cancelAnimationFrame(saveFrame);
+      savePosition();
+    };
+  }, [book?.id, chapter?.id, chapterNumber, scrollKey]);
 
   useEffect(() => {
     if (!book) return;
