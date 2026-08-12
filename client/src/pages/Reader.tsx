@@ -5,7 +5,9 @@ import type { CSSProperties } from "react";
 import { Link, useRoute } from "wouter";
 import { getBook } from "@/data/books";
 import { getChapter, getChapters } from "@/data/chapterData";
-import { hasBookmark, toggleBookmark, writeHistory } from "@/components/SiteShell";
+import { hasBookmark, readHistory, setBookmark, writeHistory } from "@/components/SiteShell";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
 
 type ReaderTheme = "paper" | "sepia" | "night";
 const SCROLL_KEY = "goctruyen-scroll-positions";
@@ -54,6 +56,12 @@ export default function Reader() {
   const chapter = book ? getChapter(book.id, chapterNumber) : undefined;
   const chapters = book ? getChapters(book.id) : [];
   const scrollKey = book ? `${book.id}-${chapterNumber}` : "";
+  const { isAuthenticated } = useAuth();
+  const readerState = trpc.reader.state.useQuery(undefined, { enabled: isAuthenticated, staleTime: 30_000 });
+  const saveProgressMutation = trpc.reader.saveProgress.useMutation();
+  const addBookmarkMutation = trpc.reader.addBookmark.useMutation();
+  const removeBookmarkMutation = trpc.reader.removeBookmark.useMutation();
+  const savePreferencesMutation = trpc.reader.savePreferences.useMutation();
   const [fontScale, setFontScale] = useState(1);
   const [progress, setProgress] = useState(0);
   const [showOriginal, setShowOriginal] = useState(true);
@@ -62,8 +70,10 @@ export default function Reader() {
   const [letterSpacing, setLetterSpacing] = useState(0);
   const [learnedPace, setLearnedPace] = useState<LearnedPace>(readLearnedPace);
   const [chapterPaceReady, setChapterPaceReady] = useState(false);
+  const [preferencesReady, setPreferencesReady] = useState(false);
   const paceSession = useRef({ lastSampleAt: Date.now(), lastSampleProgress: 0 });
   const progressRef = useRef(0);
+  const remoteRestoreKey = useRef<string | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [tocOpen, setTocOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -93,6 +103,61 @@ export default function Reader() {
     localStorage.setItem("goctruyen-reader-line-height", String(lineHeight));
     localStorage.setItem("goctruyen-reader-letter-spacing", String(letterSpacing));
   }, [fontScale, letterSpacing, lineHeight, readerTheme]);
+
+  useEffect(() => {
+    const preferences = readerState.data?.preferences;
+    if (!isAuthenticated) {
+      setPreferencesReady(false);
+      return;
+    }
+    if (readerState.isLoading) return;
+    if (preferences) {
+      setReaderTheme(preferences.theme);
+      setFontScale(Number(preferences.fontScale));
+      setLineHeight(Number(preferences.lineHeight));
+      setLetterSpacing(Number(preferences.letterSpacing));
+      setShowOriginal(preferences.showOriginal);
+      setLearnedPace({ wpm: preferences.learnedWpm, samples: preferences.paceSamples, updatedAt: preferences.updatedAt.getTime() });
+    }
+    setPreferencesReady(true);
+  }, [isAuthenticated, readerState.data?.preferences, readerState.isLoading]);
+
+  useEffect(() => {
+    if (!book || !chapter || !readerState.data) return;
+    const bookmark = { bookId: book.id, chapterNumber, chapterTitle: chapter.title, bookTitle: book.title };
+    const remotelySaved = readerState.data.bookmarks.some((entry) => entry.bookId === book.id && entry.chapterNumber === chapterNumber);
+    const locallySaved = hasBookmark(book.id, chapterNumber);
+    const mergedSaved = remotelySaved || locallySaved;
+    setBookmark(bookmark, mergedSaved);
+    setBookmarked(mergedSaved);
+    if (isAuthenticated && locallySaved && !remotelySaved) addBookmarkMutation.mutate(bookmark);
+  }, [book, chapter, chapterNumber, isAuthenticated, readerState.data]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !book || !readerState.data || !scrollKey) return;
+    const remotelySaved = readerState.data.progress.find((item) => item.bookId === book.id);
+    if (!remotelySaved) {
+      const localPosition = readScrollPositions()[scrollKey];
+      const localHistory = readHistory().find((item) => item.bookId === book.id && item.chapterNumber === chapterNumber);
+      if (localPosition || localHistory) {
+        saveProgressMutation.mutate({
+          bookId: book.id,
+          chapterNumber,
+          scrollTop: localPosition?.top ?? 0,
+          progressPercent: localHistory?.progress ?? 0,
+        });
+      }
+      return;
+    }
+    const restoreKey = `${scrollKey}-${remotelySaved.updatedAt.getTime()}`;
+    if (remoteRestoreKey.current === restoreKey || remotelySaved.chapterNumber !== chapterNumber) return;
+    remoteRestoreKey.current = restoreKey;
+    const frame = window.requestAnimationFrame(() => {
+      const maxTop = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      window.scrollTo({ top: Math.min(remotelySaved.scrollTop, maxTop), behavior: "auto" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [book?.id, chapterNumber, isAuthenticated, readerState.data, scrollKey]);
 
   useEffect(() => {
     if (!book || !chapter || !scrollKey) return;
@@ -156,6 +221,35 @@ export default function Reader() {
     const timer = window.setTimeout(() => writeHistory({ bookId: book.id, chapterNumber, progress: Math.max(progress, 6), savedAt: Date.now() }), 800);
     return () => window.clearTimeout(timer);
   }, [book, chapterNumber, progress]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !book || !chapter) return;
+    const timer = window.setTimeout(() => {
+      saveProgressMutation.mutate({
+        bookId: book.id,
+        chapterNumber,
+        scrollTop: Math.max(0, Math.round(window.scrollY)),
+        progressPercent: progress,
+      });
+    }, 1100);
+    return () => window.clearTimeout(timer);
+  }, [book?.id, chapter?.id, chapterNumber, isAuthenticated, progress]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !preferencesReady) return;
+    const timer = window.setTimeout(() => {
+      savePreferencesMutation.mutate({
+        theme: readerTheme,
+        fontScale: String(fontScale),
+        lineHeight: String(lineHeight),
+        letterSpacing: String(letterSpacing),
+        showOriginal,
+        learnedWpm: Math.min(600, Math.max(80, Math.round(learnedPace.wpm))),
+        paceSamples: learnedPace.samples,
+      });
+    }, 750);
+    return () => window.clearTimeout(timer);
+  }, [fontScale, isAuthenticated, learnedPace.samples, learnedPace.wpm, letterSpacing, lineHeight, preferencesReady, readerTheme, showOriginal]);
 
   useEffect(() => {
     setSearchOpen(false);
@@ -234,8 +328,20 @@ export default function Reader() {
   if (!book || !chapter) return <div className="empty-page"><h1 className="font-display text-4xl">Không tìm thấy chương này.</h1><Link href={book ? `/book/${book.id}` : "/library"} className="primary-button mt-6">Về mục lục <ArrowLeft className="size-4" /></Link></div>;
 
   const handleToggleBookmark = () => {
-    const next = toggleBookmark({ bookId: book.id, chapterNumber, chapterTitle: chapter.title, bookTitle: book.title });
+    const next = !bookmarked;
+    const bookmark = { bookId: book.id, chapterNumber, chapterTitle: chapter.title, bookTitle: book.title };
+    setBookmark(bookmark, next);
     setBookmarked(next);
+    if (!isAuthenticated) return;
+    const rollback = () => {
+      setBookmark(bookmark, !next);
+      setBookmarked(!next);
+    };
+    if (next) {
+      addBookmarkMutation.mutate(bookmark, { onError: rollback });
+    } else {
+      removeBookmarkMutation.mutate({ bookId: book.id, chapterNumber }, { onError: rollback });
+    }
   };
 
   return (

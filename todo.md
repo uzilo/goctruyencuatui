@@ -100,3 +100,14 @@
 - [x] Giữ trạng thái đang tính toán cho đến khi pace đủ tin cậy.
 - [x] Kiểm tra kéo nhanh, đọc bình thường, responsive và production build.
 - [ ] Lưu checkpoint mới và bàn giao bản sửa.
+
+## Full-stack persistence
+
+- [x] Nâng cấp dự án với database, backend API và Manus OAuth.
+- [x] Tạo schema cho lịch sử đọc, bookmark, scroll position và reader preferences.
+- [x] Sinh và apply migration, thêm query helpers và tRPC procedures.
+- [x] Kết nối reader với persistence có fallback local khi chưa đăng nhập.
+- [x] Kiểm tra auth, sync, database, TypeScript, tests và production build.
+- [x] Lưu checkpoint mới và bàn giao kết quả.
+- [x] Merge toàn bộ lịch sử và bookmark local vào database ở lần đăng nhập đầu tiên để drawer không làm mất dữ liệu cũ.
+- [ ] Hoàn tất acceptance test thao tác bookmark/reload trong trình duyệt tương tác để xác nhận round-trip dữ liệu DB.

@@ -1,6 +1,6 @@
 // Editorial Nocturne shell: the site behaves like an independent bookstore index.
 // Keep the paper-and-ink palette, vertical spine motif, and restrained transitions intact.
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import {
@@ -11,15 +11,21 @@ import {
   Command,
   History,
   Menu,
+  LogIn,
+  LogOut,
   Moon,
   Search,
   Sun,
   X,
 } from "lucide-react";
 import { books, type ReaderHistoryItem } from "@/data/books";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { startLogin } from "@/const";
+import { trpc } from "@/lib/trpc";
 
 const HISTORY_KEY = "goctruyen-history";
 const BOOKMARKS_KEY = "goctruyen-bookmarks";
+const SCROLL_KEY = "goctruyen-scroll-positions";
 
 export type ReaderBookmark = {
   id: string;
@@ -57,13 +63,97 @@ export function hasBookmark(bookId: string, chapterNumber: number) {
   return readBookmarks().some((bookmark) => bookmark.bookId === bookId && bookmark.chapterNumber === chapterNumber);
 }
 
-export function toggleBookmark(bookmark: Omit<ReaderBookmark, "id" | "savedAt">) {
+export function setBookmark(bookmark: Omit<ReaderBookmark, "id" | "savedAt">, saved: boolean) {
   const current = readBookmarks();
   const id = `${bookmark.bookId}-${bookmark.chapterNumber}`;
-  const exists = current.some((entry) => entry.id === id);
-  const next = exists ? current.filter((entry) => entry.id !== id) : [{ ...bookmark, id, savedAt: Date.now() }, ...current];
+  const next = saved
+    ? [{ ...bookmark, id, savedAt: Date.now() }, ...current.filter((entry) => entry.id !== id)]
+    : current.filter((entry) => entry.id !== id);
   localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next.slice(0, 50)));
-  return !exists;
+  return saved;
+}
+
+function readStoredScrollTop(bookId: string, chapterNumber: number) {
+  try {
+    const raw = localStorage.getItem(SCROLL_KEY);
+    const positions = raw ? (JSON.parse(raw) as Record<string, { top?: number }>) : {};
+    const top = positions[`${bookId}-${chapterNumber}`]?.top;
+    return Number.isFinite(top) ? Math.max(0, Math.round(top ?? 0)) : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function ReaderPersistenceBridge() {
+  const { user, isAuthenticated } = useAuth();
+  const utils = trpc.useUtils();
+  const readerState = trpc.reader.state.useQuery(undefined, { enabled: isAuthenticated, staleTime: 30_000 });
+  const saveProgressMutation = trpc.reader.saveProgress.useMutation();
+  const addBookmarkMutation = trpc.reader.addBookmark.useMutation();
+  const savePreferencesMutation = trpc.reader.savePreferences.useMutation();
+  const syncingRef = useRef(false);
+
+  useEffect(() => {
+    if (!isAuthenticated || !user || !readerState.data || syncingRef.current) return;
+
+    const remoteProgress = new Map(readerState.data.progress.map((item) => [item.bookId, item]));
+    const remoteBookmarks = new Set(readerState.data.bookmarks.map((item) => `${item.bookId}-${item.chapterNumber}`));
+    const progressToMigrate = readHistory().filter((entry) => {
+      const remote = remoteProgress.get(entry.bookId);
+      return !remote || entry.savedAt > remote.lastReadAt.getTime();
+    });
+    const bookmarksToMigrate = readBookmarks().filter((bookmark) => !remoteBookmarks.has(`${bookmark.bookId}-${bookmark.chapterNumber}`));
+    const needsPreferences = !readerState.data.preferences;
+
+    if (progressToMigrate.length === 0 && bookmarksToMigrate.length === 0 && !needsPreferences) return;
+
+    const savedTheme = localStorage.getItem("goctruyen-reader-theme");
+    const theme = savedTheme === "sepia" || savedTheme === "night" ? savedTheme : "paper";
+    const storedPace = (() => {
+      try {
+        const raw = localStorage.getItem("goctruyen-reader-learned-pace");
+        return raw ? (JSON.parse(raw) as { wpm?: number; samples?: number }) : {};
+      } catch {
+        return {};
+      }
+    })();
+    const operations = [
+      ...progressToMigrate.map((entry) => saveProgressMutation.mutateAsync({
+        bookId: entry.bookId,
+        chapterNumber: entry.chapterNumber,
+        scrollTop: readStoredScrollTop(entry.bookId, entry.chapterNumber),
+        progressPercent: Math.max(0, Math.min(100, Math.round(entry.progress))),
+      })),
+      ...bookmarksToMigrate.map((bookmark) => addBookmarkMutation.mutateAsync({
+        bookId: bookmark.bookId,
+        chapterNumber: bookmark.chapterNumber,
+        chapterTitle: bookmark.chapterTitle,
+        bookTitle: bookmark.bookTitle,
+      })),
+      ...(needsPreferences ? [savePreferencesMutation.mutateAsync({
+        theme,
+        fontScale: localStorage.getItem("goctruyen-reader-font-scale") || "1",
+        lineHeight: localStorage.getItem("goctruyen-reader-line-height") || "1.9",
+        letterSpacing: localStorage.getItem("goctruyen-reader-letter-spacing") || "0",
+        showOriginal: localStorage.getItem("goctruyen-reader-show-original") !== "false",
+        learnedWpm: Math.max(80, Math.min(600, Math.round(Number(storedPace.wpm) || 200))),
+        paceSamples: Math.max(0, Math.round(Number(storedPace.samples) || 0)),
+      })] : []),
+    ];
+
+    syncingRef.current = true;
+    void Promise.all(operations)
+      .then(() => utils.reader.state.invalidate())
+      .finally(() => {
+        syncingRef.current = false;
+      });
+  }, [addBookmarkMutation, isAuthenticated, readerState.data, savePreferencesMutation, saveProgressMutation, user, utils]);
+
+  return null;
+}
+
+export function toggleBookmark(bookmark: Omit<ReaderBookmark, "id" | "savedAt">) {
+  return setBookmark(bookmark, !hasBookmark(bookmark.bookId, bookmark.chapterNumber));
 }
 
 function formatReadTime(timestamp: number) {
@@ -145,8 +235,19 @@ function SearchOverlay({ onClose }: { onClose: () => void }) {
 }
 
 function HistoryDrawer({ onClose }: { onClose: () => void }) {
-  const [history, setHistory] = useState<ReaderHistoryItem[]>(readHistory);
-  const refresh = () => setHistory(readHistory());
+  const [localHistory, setLocalHistory] = useState<ReaderHistoryItem[]>(readHistory);
+  const { isAuthenticated } = useAuth();
+  const utils = trpc.useUtils();
+  const readerState = trpc.reader.state.useQuery(undefined, { enabled: isAuthenticated, staleTime: 30_000 });
+  const clearProgressMutation = trpc.reader.clearProgress.useMutation({ onSuccess: () => utils.reader.state.invalidate() });
+  const history = isAuthenticated && readerState.data
+    ? readerState.data.progress.map((item) => ({ bookId: item.bookId, chapterNumber: item.chapterNumber, progress: item.progressPercent, savedAt: item.lastReadAt.getTime() }))
+    : localHistory;
+  const clearHistory = () => {
+    localStorage.removeItem(HISTORY_KEY);
+    setLocalHistory([]);
+    if (isAuthenticated) clearProgressMutation.mutate();
+  };
 
   return (
     <div className="fixed inset-0 z-40 bg-ink/25" onMouseDown={onClose}>
@@ -183,7 +284,7 @@ function HistoryDrawer({ onClose }: { onClose: () => void }) {
                 </Link>
               );
             })}
-            <button type="button" onClick={() => { localStorage.removeItem(HISTORY_KEY); refresh(); }} className="mt-4 font-body text-xs font-semibold uppercase tracking-[0.14em] text-ink/45 transition-colors hover:text-coral">
+            <button type="button" onClick={clearHistory} className="mt-4 font-body text-xs font-semibold uppercase tracking-[0.14em] text-ink/45 transition-colors hover:text-coral">
               Xóa lịch sử đọc
             </button>
           </div>
@@ -194,12 +295,28 @@ function HistoryDrawer({ onClose }: { onClose: () => void }) {
 }
 
 function BookmarksDrawer({ onClose }: { onClose: () => void }) {
-  const [bookmarks, setBookmarks] = useState<ReaderBookmark[]>(readBookmarks);
+  const [localBookmarks, setLocalBookmarks] = useState<ReaderBookmark[]>(readBookmarks);
+  const { isAuthenticated } = useAuth();
+  const utils = trpc.useUtils();
+  const readerState = trpc.reader.state.useQuery(undefined, { enabled: isAuthenticated, staleTime: 30_000 });
+  const removeBookmarkMutation = trpc.reader.removeBookmark.useMutation({ onSuccess: () => utils.reader.state.invalidate() });
+  const bookmarks = isAuthenticated && readerState.data
+    ? readerState.data.bookmarks.map((bookmark) => ({
+      id: `${bookmark.bookId}-${bookmark.chapterNumber}`,
+      bookId: bookmark.bookId,
+      chapterNumber: bookmark.chapterNumber,
+      chapterTitle: bookmark.chapterTitle,
+      bookTitle: bookmark.bookTitle,
+      savedAt: bookmark.createdAt.getTime(),
+    }))
+    : localBookmarks;
 
   const removeBookmark = (id: string) => {
     const next = bookmarks.filter((bookmark) => bookmark.id !== id);
-    setBookmarks(next);
+    setLocalBookmarks(next);
     localStorage.setItem(BOOKMARKS_KEY, JSON.stringify(next));
+    const removed = bookmarks.find((bookmark) => bookmark.id === id);
+    if (isAuthenticated && removed) removeBookmarkMutation.mutate({ bookId: removed.bookId, chapterNumber: removed.chapterNumber });
   };
 
   return (
@@ -228,6 +345,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const [bookmarksOpen, setBookmarksOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dark, setDark] = useState(() => localStorage.getItem("goctruyen-theme") === "dark");
+  const { isAuthenticated, logout } = useAuth();
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
@@ -253,6 +371,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="min-h-screen bg-paper text-ink selection:bg-coral/20 selection:text-ink">
+      <ReaderPersistenceBridge />
       <div className="site-noise" aria-hidden="true" />
       <header className="site-header">
         <div className="site-header-main mx-auto flex h-[68px] max-w-[1440px] items-center justify-between gap-2 px-4 sm:h-[78px] sm:px-8 lg:px-12">
@@ -274,6 +393,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             </button>
             <button type="button" onClick={() => setHistoryOpen(true)} className="icon-button h-8 w-8 sm:h-[2.3rem] sm:w-[2.3rem]" aria-label="Lịch sử đọc"><History className="size-5" /></button>
             <button type="button" onClick={() => setBookmarksOpen(true)} className="icon-button h-8 w-8 sm:h-[2.3rem] sm:w-[2.3rem]" aria-label="Bookmark"><BookmarkCheck className="size-5" /></button>
+            {isAuthenticated ? <button type="button" onClick={() => void logout()} className="hidden items-center gap-1.5 font-body text-[10px] font-bold uppercase tracking-[0.12em] text-ink/55 transition-colors hover:text-coral lg:inline-flex" aria-label="Đăng xuất"><LogOut className="size-4" /> Đăng xuất</button> : <button type="button" onClick={startLogin} className="hidden items-center gap-1.5 font-body text-[10px] font-bold uppercase tracking-[0.12em] text-ink/55 transition-colors hover:text-coral lg:inline-flex"><LogIn className="size-4" /> Lưu tiến độ</button>}
             <button type="button" onClick={() => setDark((value) => !value)} className="icon-button mobile-hide-theme" aria-label={dark ? "Chuyển sang nền sáng" : "Chuyển sang nền tối"}>{dark ? <Sun className="size-5" /> : <Moon className="size-5" />}</button>
           </div>
         </div>
@@ -292,6 +412,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             <nav className="mt-8 grid gap-2">
               <Link href="/" onClick={() => setMobileOpen(false)} className="mobile-nav-link"><BookOpen className="size-4" />Trang chủ</Link>
               {navItems.map((item) => <Link key={item.href} href={item.href} onClick={() => setMobileOpen(false)} className="mobile-nav-link"><Check className="size-4" />{item.label}</Link>)}
+              {isAuthenticated ? <button type="button" onClick={() => { void logout(); setMobileOpen(false); }} className="mobile-nav-link text-left"><LogOut className="size-4" />Đăng xuất</button> : <button type="button" onClick={startLogin} className="mobile-nav-link text-left"><LogIn className="size-4" />Lưu tiến độ</button>}
             </nav>
           </aside>
         </div>
