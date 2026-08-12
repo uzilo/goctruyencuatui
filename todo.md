@@ -118,4 +118,11 @@
 - [x] Redesign global shell, landing page, thư viện và chi tiết truyện với hierarchy dark editorial.
 - [x] Thiết kế lại reader tối ưu đọc dài, giữ mọi điều khiển và persistence hiện hữu.
 - [x] Kiểm tra desktop/mobile, TypeScript, Vitest và production build.
-- [ ] Lưu checkpoint và bàn giao redesign đã phát hành.
+- [x] Lưu checkpoint và bàn giao redesign đã phát hành.
+
+## Đồng bộ GitHub
+
+- [x] Kiểm tra remote, nhánh đích và trạng thái mã nguồn của website.
+- [ ] Tạo commit bao gồm toàn bộ mã nguồn website và các thay đổi mới nhất.
+- [ ] Push commit lên repository GitHub đã kết nối và xác nhận remote nhận đủ thay đổi.
+- [ ] Bàn giao URL repository và commit đã đồng bộ.
