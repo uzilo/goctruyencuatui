@@ -86,3 +86,9 @@
 - [x] Chuyển tự động sang số phút khi pace đã có đủ mẫu hợp lệ.
 - [x] Kiểm tra trạng thái phiên mới, phiên đã học, responsive và production build.
 - [ ] Lưu checkpoint mới và bàn giao kết quả.
+
+## Transition progress adaptive pace
+
+- [x] Thêm animation chuyển nội dung progress label khi pace đủ dữ liệu.
+- [x] Giữ tương thích prefers-reduced-motion và layout mobile.
+- [x] Chạy TypeScript check, production build và lưu checkpoint.

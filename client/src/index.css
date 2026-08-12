@@ -124,6 +124,8 @@
   @keyframes search-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } } @keyframes drawer-in { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } } @keyframes drawer-left { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: translateX(0); } } @keyframes pace-pulse { 0%, 100% { opacity: 0.58; } 50% { opacity: 1; } }
 }
 
+@keyframes progress-status-in { from { opacity: 0; transform: translateY(-0.2rem); } to { opacity: 1; transform: translateY(0); } }
+
 @media (max-width: 1023px) {
   .hero-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0.95fr); gap: 2.5rem; }.hero-image-frame, .hero-image { min-height: 460px; }.book-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }.completed-strip { grid-template-columns: 1fr; gap: 1rem; }.upcoming-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }.book-card-compact { grid-template-columns: 95px minmax(0, 1fr); }
 }
@@ -140,7 +142,7 @@
 
 @layer components {
   .reader-content .paragraph-vi, .reader-content .paragraph-en { line-height: var(--reader-line-height, 1.9); letter-spacing: var(--reader-letter-spacing, 0em); }
-  .reader-progress-label { position: absolute; top: 0.45rem; right: 1.25rem; z-index: 1; display: flex; align-items: center; gap: 0.45rem; height: auto; pointer-events: none; font-family: var(--font-body); font-size: 0.57rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in oklab, var(--ink) 54%, transparent); }.reader-progress-label span { display: inline; height: auto; background: transparent; }.reader-progress-label span + span { color: color-mix(in oklab, var(--coral) 82%, var(--ink)); }.reader-progress-label .is-calculating { animation: pace-pulse 1.6s ease-in-out infinite; }
+  .reader-progress-label { position: absolute; top: 0.45rem; right: 1.25rem; z-index: 1; display: flex; align-items: center; gap: 0.45rem; height: auto; pointer-events: none; font-family: var(--font-body); font-size: 0.57rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in oklab, var(--ink) 54%, transparent); }.reader-progress-label span { display: inline; height: auto; background: transparent; }.reader-progress-label span + span { color: color-mix(in oklab, var(--coral) 82%, var(--ink)); }.reader-progress-label .reader-progress-status { animation: progress-status-in 260ms var(--ease-out); }.reader-progress-label .is-calculating { animation: progress-status-in 260ms var(--ease-out), pace-pulse 1.6s ease-in-out 260ms infinite; }
   html.reader-auto-hide-enabled .site-header { transition: transform 240ms var(--ease-out), opacity 240ms var(--ease-out); }
   html.reader-auto-hide-enabled.reader-auto-hide-hidden .site-header { transform: translateY(calc(-100% - 1px)); opacity: 0; pointer-events: none; }
   .reader-floating-panel { width: min(20rem, calc(100vw - 2rem)); max-height: min(70vh, 32rem); overflow-y: auto; }
